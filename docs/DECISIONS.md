@@ -2,6 +2,15 @@
 
 Architecture and product decisions for this repo, newest first. Add an entry whenever a choice is made that the PRD, SPEC or standards do not already settle. Never edit an old entry; if a decision changes, add a new entry that supersedes it.
 
+## 2026-12-17: accept two advisories that only reach test builds
+
+- Status: accepted
+- Context: `cargo audit` reports RUSTSEC-2026-0387 (crypto-bigint 0.5.5) and RUSTSEC-2026-0620 (curve25519-dalek 4.1.3). Both come in through `soroban-sdk` 29.0.1's host, and the fixed versions need a newer `soroban-sdk`.
+- Options: wait for a `soroban-sdk` release before turning CI on; ignore the two advisories in `.cargo/audit.toml`.
+- Decision: ignore them, each with its reason in `.cargo/audit.toml`.
+- Reason: the deployed wasm links only `soroban-env-guest`; `cargo tree --target wasm32v1-none -e normal -i <crate>` prints nothing for either crate. They affect tests and tooling, not the contract.
+- Consequences: remove both ignores as soon as a `soroban-sdk` release takes the fixed versions.
+
 ## 2026-12-17: transfer id is a hash, not the anchor's id
 
 - Status: accepted
