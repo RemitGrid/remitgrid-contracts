@@ -1,0 +1,20 @@
+[package]
+name = "remitgrid-escrow"
+description = "RemitGrid escrow: holds USDC for one SEP-31 transfer until the receiving anchor completes it or it is refunded."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["lib", "cdylib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
