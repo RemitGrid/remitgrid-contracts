@@ -17,9 +17,9 @@ The **M** column says which milestone implements each function.
 | Item | Version |
 | --- | --- |
 | Rust | 1.100.0, pinned in `rust-toolchain.toml` |
-| soroban-sdk | 29.0.1 |
+| soroban-sdk | 30.0.0 |
 | Target | `wasm32v1-none` |
-| Stellar CLI | 28.1.0 (`stellar contract build`) |
+| Stellar CLI | 30.1.0 (`stellar contract build`) |
 
 ## Units
 
