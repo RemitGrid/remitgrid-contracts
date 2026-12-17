@@ -4,6 +4,10 @@ All notable changes to this repo are recorded here. The format follows [Keep a C
 
 ## [Unreleased]
 
+### Changed
+
+- `soroban-sdk` 30.0.0 and Stellar CLI 30.1.0 (were 29.0.1 and 28.1.0).
+
 ### Added
 
 - `escrow` crate: Cargo workspace, constructor and the `admin`, `operator`, `asset` and `paused` views.
