@@ -4,7 +4,7 @@ A refundable escrow for SEP-31 sends on Stellar. A sender locks USDC for one tra
 
 ## Status
 
-Just started (December 2026). Nothing is deployed yet. Milestone M0 (repo bootstrap) is in progress; the escrow contract is M1.
+Just started (December 2026). Nothing is deployed yet. Milestone M0 (repo bootstrap) is in progress: the spec is in [SPEC.md](SPEC.md) and the contract so far has its constructor and read-only views. `lock`, `release` and `refund` come in M1. See the [roadmap](roadmap.md).
 
 ## How it works
 
@@ -19,6 +19,29 @@ sequenceDiagram
   R->>A: poll transaction status
   R->>E: release(transfer_id) or refund(transfer_id)
 ```
+
+## Quick start
+
+Requirements: [Rust via rustup](https://rustup.rs) and the [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 28.1.0. `rust-toolchain.toml` makes rustup install Rust 1.100.0 with the `wasm32v1-none` target on first use.
+
+```bash
+git clone https://github.com/RemitGrid/remitgrid-contracts.git
+cd remitgrid-contracts
+cargo test
+cargo clippy --all-targets -- -D warnings
+stellar contract build --locked     # wasm in target/wasm32v1-none/release/
+```
+
+On Windows without the Visual Studio C++ build tools, use the GNU toolchain for the same Rust version:
+
+```powershell
+rustup toolchain install 1.100.0-x86_64-pc-windows-gnu --target wasm32v1-none --component rustfmt --component clippy
+$env:RUSTUP_TOOLCHAIN = "1.100.0-x86_64-pc-windows-gnu"
+```
+
+## Docs
+
+[SPEC.md](SPEC.md) · [PRD](docs/PRD.md) · [Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ## Licence
 

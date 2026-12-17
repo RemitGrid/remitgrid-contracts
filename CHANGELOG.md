@@ -6,4 +6,6 @@ All notable changes to this repo are recorded here. The format follows [Keep a C
 
 ### Added
 
+- `escrow` crate: Cargo workspace, constructor and the `admin`, `operator`, `asset` and `paused` views.
+- `SPEC.md` for the `escrow` contract.
 - Project docs: contributing guide, security policy, code of conduct, PRD, architecture and decisions.
