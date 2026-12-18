@@ -6,11 +6,11 @@ Last updated: 2026-12-18
 
 ## Status
 
-M0 is nearly done: spec, workspace, constructor, views, CI and security checks, templates. Nothing is deployed.
+M0 is done. M1 is in progress: `lock` (with its errors and event) and `get` work and are tested. Nothing is deployed.
 
 ## Next step
 
-M1: implement `lock` with its errors and the `locked` event (`SPEC.md`).
+Implement `release` with its errors and the `released` event, with tests (`SPEC.md`).
 
 ## Things that will bite you
 
