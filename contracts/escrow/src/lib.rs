@@ -4,11 +4,38 @@
 //! See `SPEC.md`, section "`escrow` contract".
 #![no_std]
 
-use soroban_sdk::{contract, contractimpl, contracttype, Address, Env};
+use soroban_sdk::{contract, contracterror, contractimpl, contracttype, Address, BytesN, Env};
 
 const DAY_IN_LEDGERS: u32 = 17_280;
 const INSTANCE_THRESHOLD: u32 = 30 * DAY_IN_LEDGERS;
 const INSTANCE_EXTEND_TO: u32 = 90 * DAY_IN_LEDGERS;
+const TRANSFER_THRESHOLD: u32 = 30 * DAY_IN_LEDGERS;
+const TRANSFER_EXTEND_TO: u32 = 90 * DAY_IN_LEDGERS;
+
+#[contracterror]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(u32)]
+pub enum Error {
+    TransferNotFound = 6,
+}
+
+#[contracttype]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Status {
+    Locked,
+    Released,
+    Refunded,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Transfer {
+    pub sender: Address,
+    pub amount: i128,
+    pub receiving_account: Address,
+    pub expires_at: u64,
+    pub status: Status,
+}
 
 #[contracttype]
 #[derive(Clone)]
@@ -17,6 +44,7 @@ enum DataKey {
     Operator,
     Asset,
     Paused,
+    Transfer(BytesN<32>),
 }
 
 #[contract]
@@ -51,12 +79,30 @@ impl Escrow {
             .get(&DataKey::Paused)
             .unwrap_or(false)
     }
+
+    pub fn get(env: Env, transfer_id: BytesN<32>) -> Result<Transfer, Error> {
+        bump_instance(&env);
+        let key = DataKey::Transfer(transfer_id);
+        let transfer = env
+            .storage()
+            .persistent()
+            .get(&key)
+            .ok_or(Error::TransferNotFound)?;
+        bump_transfer(&env, &key);
+        Ok(transfer)
+    }
 }
 
 fn bump_instance(env: &Env) {
     env.storage()
         .instance()
         .extend_ttl(INSTANCE_THRESHOLD, INSTANCE_EXTEND_TO);
+}
+
+fn bump_transfer(env: &Env, key: &DataKey) {
+    env.storage()
+        .persistent()
+        .extend_ttl(key, TRANSFER_THRESHOLD, TRANSFER_EXTEND_TO);
 }
 
 /// The constructor sets every address key, so a missing one is impossible.
