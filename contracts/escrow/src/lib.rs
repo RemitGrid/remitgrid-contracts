@@ -5,7 +5,8 @@
 #![no_std]
 
 use soroban_sdk::{
-    contract, contracterror, contractimpl, contracttype, token::TokenClient, Address, BytesN, Env,
+    contract, contracterror, contractevent, contractimpl, contracttype, token::TokenClient,
+    Address, BytesN, Env,
 };
 
 const DAY_IN_LEDGERS: u32 = 17_280;
@@ -43,6 +44,18 @@ pub struct Transfer {
     pub receiving_account: Address,
     pub expires_at: u64,
     pub status: Status,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Locked {
+    #[topic]
+    pub transfer_id: BytesN<32>,
+    #[topic]
+    pub sender: Address,
+    pub amount: i128,
+    pub receiving_account: Address,
+    pub expires_at: u64,
 }
 
 #[contracttype]
@@ -111,7 +124,7 @@ impl Escrow {
         if expires_at - now > MAX_LOCK_SECONDS {
             return Err(Error::ExpiryTooFar);
         }
-        let key = DataKey::Transfer(transfer_id);
+        let key = DataKey::Transfer(transfer_id.clone());
         if env.storage().persistent().has(&key) {
             return Err(Error::DuplicateTransfer);
         }
@@ -121,7 +134,7 @@ impl Escrow {
             &Transfer {
                 sender: sender.clone(),
                 amount,
-                receiving_account,
+                receiving_account: receiving_account.clone(),
                 expires_at,
                 status: Status::Locked,
             },
@@ -132,6 +145,14 @@ impl Escrow {
             env.current_contract_address(),
             &amount,
         );
+        Locked {
+            transfer_id,
+            sender,
+            amount,
+            receiving_account,
+            expires_at,
+        }
+        .publish(&env);
         Ok(())
     }
 

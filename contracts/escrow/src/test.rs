@@ -1,8 +1,9 @@
 extern crate std;
 
 use super::*;
-use soroban_sdk::testutils::{Address as _, Ledger as _};
+use soroban_sdk::testutils::{Address as _, Events as _, Ledger as _};
 use soroban_sdk::token::{StellarAssetClient, TokenClient};
+use soroban_sdk::Event as _;
 
 const NOW: u64 = 1_000_000;
 const HOUR: u64 = 3_600;
@@ -162,4 +163,24 @@ fn lock_with_a_used_id_fails_and_moves_nothing() {
     assert_eq!(f.lock_err(100, NOW + HOUR), Error::DuplicateTransfer);
     assert_eq!(f.token.balance(&f.sender), 600);
     assert_eq!(f.escrow.get(&f.id(1)).amount, 400);
+}
+
+#[test]
+fn lock_publishes_the_locked_event() {
+    let f = setup();
+
+    f.escrow
+        .mock_all_auths()
+        .lock(&f.sender, &f.id(1), &400, &f.receiver, &(NOW + HOUR));
+
+    // Read before any other call: only the last call's events are kept.
+    let events = f.env.events().all().filter_by_contract(&f.escrow.address);
+    let expected = Locked {
+        transfer_id: f.id(1),
+        sender: f.sender.clone(),
+        amount: 400,
+        receiving_account: f.receiver.clone(),
+        expires_at: NOW + HOUR,
+    };
+    assert_eq!(events, [expected.to_xdr(&f.env, &f.escrow.address)]);
 }
