@@ -4,7 +4,7 @@ A refundable escrow for SEP-31 sends on Stellar. A sender locks USDC for one tra
 
 ## Status
 
-Just started (December 2026). Nothing is deployed yet. Milestone M0 (repo bootstrap) is in progress: the spec is in [SPEC.md](SPEC.md) and the contract so far has its constructor and read-only views. `lock`, `release` and `refund` come in M1. See the [roadmap](roadmap.md).
+Just started (December 2026). Nothing is deployed yet. Milestone M1 (the escrow contract) is in progress: the spec is in [SPEC.md](SPEC.md) and the contract has `lock`, `get` and the read-only views. `release` and `refund` come next, so locked funds cannot yet leave the contract. See the [roadmap](roadmap.md).
 
 ## How it works
 
