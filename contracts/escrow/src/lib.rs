@@ -4,18 +4,26 @@
 //! See `SPEC.md`, section "`escrow` contract".
 #![no_std]
 
-use soroban_sdk::{contract, contracterror, contractimpl, contracttype, Address, BytesN, Env};
+use soroban_sdk::{
+    contract, contracterror, contractimpl, contracttype, token::TokenClient, Address, BytesN, Env,
+};
 
 const DAY_IN_LEDGERS: u32 = 17_280;
 const INSTANCE_THRESHOLD: u32 = 30 * DAY_IN_LEDGERS;
 const INSTANCE_EXTEND_TO: u32 = 90 * DAY_IN_LEDGERS;
 const TRANSFER_THRESHOLD: u32 = 30 * DAY_IN_LEDGERS;
 const TRANSFER_EXTEND_TO: u32 = 90 * DAY_IN_LEDGERS;
+const MAX_LOCK_SECONDS: u64 = 30 * 24 * 60 * 60;
 
 #[contracterror]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(u32)]
 pub enum Error {
+    InvalidAmount = 1,
+    DuplicateTransfer = 2,
+    ExpiryInPast = 3,
+    ExpiryTooFar = 4,
+    Paused = 5,
     TransferNotFound = 6,
 }
 
@@ -78,6 +86,53 @@ impl Escrow {
             .instance()
             .get(&DataKey::Paused)
             .unwrap_or(false)
+    }
+
+    /// Moves `amount` of the asset from `sender` into the contract.
+    pub fn lock(
+        env: Env,
+        sender: Address,
+        transfer_id: BytesN<32>,
+        amount: i128,
+        receiving_account: Address,
+        expires_at: u64,
+    ) -> Result<(), Error> {
+        sender.require_auth();
+        if Self::paused(env.clone()) {
+            return Err(Error::Paused);
+        }
+        if amount <= 0 {
+            return Err(Error::InvalidAmount);
+        }
+        let now = env.ledger().timestamp();
+        if expires_at <= now {
+            return Err(Error::ExpiryInPast);
+        }
+        if expires_at - now > MAX_LOCK_SECONDS {
+            return Err(Error::ExpiryTooFar);
+        }
+        let key = DataKey::Transfer(transfer_id);
+        if env.storage().persistent().has(&key) {
+            return Err(Error::DuplicateTransfer);
+        }
+
+        env.storage().persistent().set(
+            &key,
+            &Transfer {
+                sender: sender.clone(),
+                amount,
+                receiving_account,
+                expires_at,
+                status: Status::Locked,
+            },
+        );
+        bump_transfer(&env, &key);
+        TokenClient::new(&env, &read_address(&env, &DataKey::Asset)).transfer(
+            &sender,
+            env.current_contract_address(),
+            &amount,
+        );
+        Ok(())
     }
 
     pub fn get(env: Env, transfer_id: BytesN<32>) -> Result<Transfer, Error> {
