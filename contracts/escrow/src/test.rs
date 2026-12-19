@@ -1,9 +1,9 @@
 extern crate std;
 
 use super::*;
-use soroban_sdk::testutils::{Address as _, Events as _, Ledger as _};
+use soroban_sdk::testutils::{Address as _, Events as _, Ledger as _, MockAuth, MockAuthInvoke};
 use soroban_sdk::token::{StellarAssetClient, TokenClient};
-use soroban_sdk::Event as _;
+use soroban_sdk::{Event as _, IntoVal as _};
 
 const NOW: u64 = 1_000_000;
 const HOUR: u64 = 3_600;
@@ -181,6 +181,102 @@ fn lock_publishes_the_locked_event() {
         amount: 400,
         receiving_account: f.receiver.clone(),
         expires_at: NOW + HOUR,
+    };
+    assert_eq!(events, [expected.to_xdr(&f.env, &f.escrow.address)]);
+}
+
+impl Fixture<'_> {
+    /// Locks 400 units as transfer 1, expiring in an hour.
+    fn locked(&self) -> BytesN<32> {
+        let id = self.id(1);
+        self.escrow
+            .mock_all_auths()
+            .lock(&self.sender, &id, &400, &self.receiver, &(NOW + HOUR));
+        id
+    }
+
+    fn release_err(&self, id: &BytesN<32>) -> Error {
+        let result = self.escrow.mock_all_auths().try_release(id);
+        result.unwrap_err().unwrap()
+    }
+}
+
+#[test]
+fn release_pays_the_receiving_account_and_marks_the_transfer_released() {
+    let f = setup();
+    let id = f.locked();
+    f.env.ledger().set_timestamp(NOW + HOUR - 1);
+
+    f.escrow.mock_all_auths().release(&id);
+
+    assert_eq!(f.token.balance(&f.receiver), 400);
+    assert_eq!(f.token.balance(&f.escrow.address), 0);
+    assert_eq!(f.escrow.get(&id).status, Status::Released);
+}
+
+#[test]
+fn release_needs_the_operator_and_nobody_else_will_do() {
+    let f = setup();
+    let id = f.locked();
+
+    for other in [&f.sender, &f.admin, &f.receiver] {
+        let result = f
+            .escrow
+            .mock_auths(&[MockAuth {
+                address: other,
+                invoke: &MockAuthInvoke {
+                    contract: &f.escrow.address,
+                    fn_name: "release",
+                    args: (&id,).into_val(&f.env),
+                    sub_invokes: &[],
+                },
+            }])
+            .try_release(&id);
+        assert!(result.is_err());
+    }
+    assert_eq!(f.token.balance(&f.escrow.address), 400);
+}
+
+#[test]
+fn release_of_an_unknown_transfer_fails() {
+    let f = setup();
+
+    assert_eq!(f.release_err(&f.id(9)), Error::TransferNotFound);
+}
+
+#[test]
+fn release_twice_fails_and_pays_once() {
+    let f = setup();
+    let id = f.locked();
+    f.escrow.mock_all_auths().release(&id);
+
+    assert_eq!(f.release_err(&id), Error::NotLocked);
+    assert_eq!(f.token.balance(&f.receiver), 400);
+}
+
+#[test]
+fn release_from_the_expiry_time_on_fails() {
+    let f = setup();
+    let id = f.locked();
+    f.env.ledger().set_timestamp(NOW + HOUR);
+
+    assert_eq!(f.release_err(&id), Error::Expired);
+    assert_eq!(f.token.balance(&f.escrow.address), 400);
+    assert_eq!(f.escrow.get(&id).status, Status::Locked);
+}
+
+#[test]
+fn release_publishes_the_released_event() {
+    let f = setup();
+    let id = f.locked();
+
+    f.escrow.mock_all_auths().release(&id);
+
+    let events = f.env.events().all().filter_by_contract(&f.escrow.address);
+    let expected = Released {
+        transfer_id: id,
+        amount: 400,
+        receiving_account: f.receiver.clone(),
     };
     assert_eq!(events, [expected.to_xdr(&f.env, &f.escrow.address)]);
 }

@@ -26,6 +26,8 @@ pub enum Error {
     ExpiryTooFar = 4,
     Paused = 5,
     TransferNotFound = 6,
+    NotLocked = 7,
+    Expired = 8,
 }
 
 #[contracttype]
@@ -56,6 +58,15 @@ pub struct Locked {
     pub amount: i128,
     pub receiving_account: Address,
     pub expires_at: u64,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Released {
+    #[topic]
+    pub transfer_id: BytesN<32>,
+    pub amount: i128,
+    pub receiving_account: Address,
 }
 
 #[contracttype]
@@ -156,17 +167,50 @@ impl Escrow {
         Ok(())
     }
 
+    /// Pays a locked transfer to its `receiving_account`. Operator only.
+    pub fn release(env: Env, transfer_id: BytesN<32>) -> Result<(), Error> {
+        read_address(&env, &DataKey::Operator).require_auth();
+        let key = DataKey::Transfer(transfer_id.clone());
+        let mut transfer = read_transfer(&env, &key)?;
+        if transfer.status != Status::Locked {
+            return Err(Error::NotLocked);
+        }
+        if env.ledger().timestamp() >= transfer.expires_at {
+            return Err(Error::Expired);
+        }
+
+        // Status first, so a re-entrant call sees `NotLocked`.
+        transfer.status = Status::Released;
+        env.storage().persistent().set(&key, &transfer);
+        TokenClient::new(&env, &read_address(&env, &DataKey::Asset)).transfer(
+            &env.current_contract_address(),
+            &transfer.receiving_account,
+            &transfer.amount,
+        );
+        Released {
+            transfer_id,
+            amount: transfer.amount,
+            receiving_account: transfer.receiving_account,
+        }
+        .publish(&env);
+        Ok(())
+    }
+
     pub fn get(env: Env, transfer_id: BytesN<32>) -> Result<Transfer, Error> {
         bump_instance(&env);
-        let key = DataKey::Transfer(transfer_id);
-        let transfer = env
-            .storage()
-            .persistent()
-            .get(&key)
-            .ok_or(Error::TransferNotFound)?;
-        bump_transfer(&env, &key);
-        Ok(transfer)
+        read_transfer(&env, &DataKey::Transfer(transfer_id))
     }
+}
+
+/// Reads a transfer and extends its TTL.
+fn read_transfer(env: &Env, key: &DataKey) -> Result<Transfer, Error> {
+    let transfer = env
+        .storage()
+        .persistent()
+        .get(key)
+        .ok_or(Error::TransferNotFound)?;
+    bump_transfer(env, key);
+    Ok(transfer)
 }
 
 fn bump_instance(env: &Env) {
