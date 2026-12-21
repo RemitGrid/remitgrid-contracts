@@ -2,15 +2,15 @@
 
 The state of this repo for whoever works on it next. Rewrite it at the end of a working session; keep it under one screen.
 
-Last updated: 2026-12-19
+Last updated: 2026-12-21
 
 ## Status
 
-M0 is done. M1 is in progress: `lock`, `release` (with their errors and events) and `get` work and are tested. Nothing is deployed.
+M0 is done. M1 is in progress: `lock`, `release`, `refund` (with their errors and events) and `get` work and are tested. Nothing is deployed.
 
 ## Next step
 
-Implement `refund(caller, transfer_id)` with the operator, sender-after-expiry and `Unauthorized` paths, the `refunded` event and tests (`SPEC.md`).
+Implement `set_operator`, `pause` and `unpause` with their events, and a test that pause blocks `lock` but never `refund` (`SPEC.md`).
 
 ## Things that will bite you
 
