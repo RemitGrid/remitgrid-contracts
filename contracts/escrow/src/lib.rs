@@ -28,6 +28,8 @@ pub enum Error {
     TransferNotFound = 6,
     NotLocked = 7,
     Expired = 8,
+    NotExpired = 9,
+    Unauthorized = 10,
 }
 
 #[contracttype]
@@ -67,6 +69,16 @@ pub struct Released {
     pub transfer_id: BytesN<32>,
     pub amount: i128,
     pub receiving_account: Address,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Refunded {
+    #[topic]
+    pub transfer_id: BytesN<32>,
+    pub amount: i128,
+    pub sender: Address,
+    pub by_operator: bool,
 }
 
 #[contracttype]
@@ -191,6 +203,43 @@ impl Escrow {
             transfer_id,
             amount: transfer.amount,
             receiving_account: transfer.receiving_account,
+        }
+        .publish(&env);
+        Ok(())
+    }
+
+    /// Returns a locked transfer to its sender. The operator may call this at
+    /// any time; the sender may from `expires_at` on. Never blocked by pause.
+    pub fn refund(env: Env, caller: Address, transfer_id: BytesN<32>) -> Result<(), Error> {
+        caller.require_auth();
+        let key = DataKey::Transfer(transfer_id.clone());
+        let mut transfer = read_transfer(&env, &key)?;
+        if transfer.status != Status::Locked {
+            return Err(Error::NotLocked);
+        }
+        let by_operator = caller == read_address(&env, &DataKey::Operator);
+        if !by_operator {
+            if caller != transfer.sender {
+                return Err(Error::Unauthorized);
+            }
+            if env.ledger().timestamp() < transfer.expires_at {
+                return Err(Error::NotExpired);
+            }
+        }
+
+        // Status first, so a re-entrant call sees `NotLocked`.
+        transfer.status = Status::Refunded;
+        env.storage().persistent().set(&key, &transfer);
+        TokenClient::new(&env, &read_address(&env, &DataKey::Asset)).transfer(
+            &env.current_contract_address(),
+            &transfer.sender,
+            &transfer.amount,
+        );
+        Refunded {
+            transfer_id,
+            amount: transfer.amount,
+            sender: transfer.sender,
+            by_operator,
         }
         .publish(&env);
         Ok(())
