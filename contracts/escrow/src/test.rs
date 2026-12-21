@@ -280,3 +280,133 @@ fn release_publishes_the_released_event() {
     };
     assert_eq!(events, [expected.to_xdr(&f.env, &f.escrow.address)]);
 }
+
+impl Fixture<'_> {
+    fn refund_err(&self, caller: &Address, id: &BytesN<32>) -> Error {
+        let result = self.escrow.mock_all_auths().try_refund(caller, id);
+        result.unwrap_err().unwrap()
+    }
+}
+
+#[test]
+fn operator_refunds_before_expiry() {
+    let f = setup();
+    let id = f.locked();
+
+    f.escrow.mock_all_auths().refund(&f.operator, &id);
+
+    assert_eq!(f.token.balance(&f.sender), 1_000);
+    assert_eq!(f.token.balance(&f.escrow.address), 0);
+    assert_eq!(f.escrow.get(&id).status, Status::Refunded);
+}
+
+#[test]
+fn operator_refunds_after_expiry_too() {
+    let f = setup();
+    let id = f.locked();
+    f.env.ledger().set_timestamp(NOW + HOUR + 1);
+
+    f.escrow.mock_all_auths().refund(&f.operator, &id);
+
+    assert_eq!(f.token.balance(&f.sender), 1_000);
+}
+
+#[test]
+fn sender_cannot_refund_before_expiry() {
+    let f = setup();
+    let id = f.locked();
+    f.env.ledger().set_timestamp(NOW + HOUR - 1);
+
+    assert_eq!(f.refund_err(&f.sender, &id), Error::NotExpired);
+    assert_eq!(f.token.balance(&f.escrow.address), 400);
+    assert_eq!(f.escrow.get(&id).status, Status::Locked);
+}
+
+#[test]
+fn sender_refunds_from_the_expiry_time_on() {
+    let f = setup();
+    let id = f.locked();
+    f.env.ledger().set_timestamp(NOW + HOUR);
+
+    f.escrow.mock_all_auths().refund(&f.sender, &id);
+
+    assert_eq!(f.token.balance(&f.sender), 1_000);
+    assert_eq!(f.escrow.get(&id).status, Status::Refunded);
+}
+
+#[test]
+fn anyone_else_is_unauthorized_even_after_expiry() {
+    let f = setup();
+    let id = f.locked();
+    f.env.ledger().set_timestamp(NOW + HOUR + 1);
+
+    for other in [&f.admin, &f.receiver] {
+        assert_eq!(f.refund_err(other, &id), Error::Unauthorized);
+    }
+    assert_eq!(f.token.balance(&f.escrow.address), 400);
+}
+
+#[test]
+fn refund_without_the_callers_auth_fails() {
+    let f = setup();
+    let id = f.locked();
+
+    let result = f.escrow.try_refund(&f.operator, &id);
+
+    assert!(result.is_err());
+    assert_eq!(f.token.balance(&f.escrow.address), 400);
+}
+
+#[test]
+fn refund_of_an_unknown_transfer_fails() {
+    let f = setup();
+
+    assert_eq!(f.refund_err(&f.operator, &f.id(9)), Error::TransferNotFound);
+}
+
+#[test]
+fn refund_twice_fails_and_pays_once() {
+    let f = setup();
+    let id = f.locked();
+    f.escrow.mock_all_auths().refund(&f.operator, &id);
+
+    assert_eq!(f.refund_err(&f.operator, &id), Error::NotLocked);
+    assert_eq!(f.token.balance(&f.sender), 1_000);
+}
+
+#[test]
+fn refund_after_release_fails() {
+    let f = setup();
+    let id = f.locked();
+    f.escrow.mock_all_auths().release(&id);
+
+    assert_eq!(f.refund_err(&f.operator, &id), Error::NotLocked);
+    assert_eq!(f.token.balance(&f.receiver), 400);
+}
+
+#[test]
+fn release_after_refund_fails() {
+    let f = setup();
+    let id = f.locked();
+    f.escrow.mock_all_auths().refund(&f.operator, &id);
+
+    assert_eq!(f.release_err(&id), Error::NotLocked);
+}
+
+#[test]
+fn refund_publishes_the_refunded_event() {
+    let f = setup();
+    let id = f.locked();
+    f.env.ledger().set_timestamp(NOW + HOUR);
+
+    f.escrow.mock_all_auths().refund(&f.sender, &id);
+
+    let events = f.env.events().all().filter_by_contract(&f.escrow.address);
+    let expected = Refunded {
+        transfer_id: id,
+        amount: 400,
+        sender: f.sender.clone(),
+        by_operator: false,
+    };
+    assert_eq!(events, [expected.to_xdr(&f.env, &f.escrow.address)]);
+}
