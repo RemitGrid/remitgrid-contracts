@@ -10,6 +10,7 @@ All notable changes to this repo are recorded here. The format follows [Keep a C
 
 ### Added
 
+- `set_operator`, `pause` and `unpause` with the `operator_set`, `paused` and `unpaused` events.
 - `refund` with the `NotExpired` and `Unauthorized` errors and the `refunded` event.
 - `release` with its errors and the `released` event.
 - `lock` with its errors and the `locked` event, and the `get` view.
