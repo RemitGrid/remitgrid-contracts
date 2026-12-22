@@ -2,15 +2,15 @@
 
 The state of this repo for whoever works on it next. Rewrite it at the end of a working session; keep it under one screen.
 
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 ## Status
 
-M0 is done. M1 is in progress: `lock`, `release`, `refund` (with their errors and events) and `get` work and are tested. Nothing is deployed.
+M0 is done. M1 is in progress: every function in `SPEC.md` is written and tested (`lock`, `release`, `refund`, `get`, the views, `set_operator`, `pause`, `unpause`). Nothing is deployed.
 
 ## Next step
 
-Implement `set_operator`, `pause` and `unpause` with their events, and a test that pause blocks `lock` but never `refund` (`SPEC.md`).
+Add invariant tests (the operator can only pay the receiving account or the sender; no release from `expires_at` on; a re-entrant call sees `NotLocked`) and a wasm size budget script with its CI step.
 
 ## Things that will bite you
 
