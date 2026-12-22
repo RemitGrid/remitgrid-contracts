@@ -81,6 +81,12 @@ pub struct Refunded {
     pub by_operator: bool,
 }
 
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct OperatorSet {
+    pub operator: Address,
+}
+
 #[contracttype]
 #[derive(Clone)]
 enum DataKey {
@@ -122,6 +128,18 @@ impl Escrow {
             .instance()
             .get(&DataKey::Paused)
             .unwrap_or(false)
+    }
+
+    /// Replaces the operator. Admin only.
+    pub fn set_operator(env: Env, new_operator: Address) {
+        read_address(&env, &DataKey::Admin).require_auth();
+        env.storage()
+            .instance()
+            .set(&DataKey::Operator, &new_operator);
+        OperatorSet {
+            operator: new_operator,
+        }
+        .publish(&env);
     }
 
     /// Moves `amount` of the asset from `sender` into the contract.

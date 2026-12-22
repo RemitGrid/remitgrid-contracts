@@ -410,3 +410,52 @@ fn refund_publishes_the_refunded_event() {
     };
     assert_eq!(events, [expected.to_xdr(&f.env, &f.escrow.address)]);
 }
+
+#[test]
+fn set_operator_hands_release_and_early_refund_to_the_new_key() {
+    let f = setup();
+    let id = f.locked();
+    let next = Address::generate(&f.env);
+
+    f.escrow.mock_all_auths().set_operator(&next);
+
+    assert_eq!(f.escrow.operator(), next);
+    assert_eq!(f.refund_err(&f.operator, &id), Error::Unauthorized);
+    f.escrow.mock_all_auths().refund(&next, &id);
+    assert_eq!(f.token.balance(&f.sender), 1_000);
+}
+
+#[test]
+fn set_operator_needs_the_admin() {
+    let f = setup();
+    let next = Address::generate(&f.env);
+
+    for other in [&f.operator, &f.sender, &next] {
+        let result = f
+            .escrow
+            .mock_auths(&[MockAuth {
+                address: other,
+                invoke: &MockAuthInvoke {
+                    contract: &f.escrow.address,
+                    fn_name: "set_operator",
+                    args: (&next,).into_val(&f.env),
+                    sub_invokes: &[],
+                },
+            }])
+            .try_set_operator(&next);
+        assert!(result.is_err());
+    }
+    assert_eq!(f.escrow.operator(), f.operator);
+}
+
+#[test]
+fn set_operator_publishes_the_operator_set_event() {
+    let f = setup();
+    let next = Address::generate(&f.env);
+
+    f.escrow.mock_all_auths().set_operator(&next);
+
+    let events = f.env.events().all().filter_by_contract(&f.escrow.address);
+    let expected = OperatorSet { operator: next };
+    assert_eq!(events, [expected.to_xdr(&f.env, &f.escrow.address)]);
+}
