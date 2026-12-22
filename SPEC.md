@@ -80,6 +80,8 @@ Checks happen in this order, and the first failing one is returned:
 - `refund`: `TransferNotFound`, `NotLocked`, then by caller: the operator passes; the sender gets `NotExpired` if `now < expires_at`; anyone else gets `Unauthorized`.
 - `get`: `TransferNotFound`.
 
+`set_operator`, `pause` and `unpause` need the stored admin's auth and have no errors of their own: pausing a paused contract, or unpausing an unpaused one, succeeds and publishes the event again. A new operator takes over at once, and the old one can no longer `release` or refund early.
+
 `require_auth()` is called on the address whose authority is used before any state changes. Status is written before the token transfer out, so a re-entrant call sees `NotLocked`.
 
 ### Errors
