@@ -87,6 +87,14 @@ pub struct OperatorSet {
     pub operator: Address,
 }
 
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Paused {}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Unpaused {}
+
 #[contracttype]
 #[derive(Clone)]
 enum DataKey {
@@ -140,6 +148,18 @@ impl Escrow {
             operator: new_operator,
         }
         .publish(&env);
+    }
+
+    /// Stops new locks. `release` and `refund` keep working. Admin only.
+    pub fn pause(env: Env) {
+        set_paused(&env, true);
+        Paused {}.publish(&env);
+    }
+
+    /// Allows new locks again. Admin only.
+    pub fn unpause(env: Env) {
+        set_paused(&env, false);
+        Unpaused {}.publish(&env);
     }
 
     /// Moves `amount` of the asset from `sender` into the contract.
@@ -267,6 +287,11 @@ impl Escrow {
         bump_instance(&env);
         read_transfer(&env, &DataKey::Transfer(transfer_id))
     }
+}
+
+fn set_paused(env: &Env, paused: bool) {
+    read_address(env, &DataKey::Admin).require_auth();
+    env.storage().instance().set(&DataKey::Paused, &paused);
 }
 
 /// Reads a transfer and extends its TTL.
