@@ -30,6 +30,7 @@ cd remitgrid-contracts
 cargo test
 cargo clippy --all-targets -- -D warnings
 stellar contract build --locked     # wasm in target/wasm32v1-none/release/
+python3 scripts/check-wasm-sizes.py # compare with size-budgets.json
 ```
 
 On Windows without the Visual Studio C++ build tools, use the GNU toolchain for the same Rust version:
