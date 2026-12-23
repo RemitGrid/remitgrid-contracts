@@ -31,6 +31,8 @@ jobs:
       - uses: ./.github/actions/install-stellar-cli
       - name: Build wasm
         run: stellar contract build --locked
+      - name: Check wasm size budgets
+        run: python3 scripts/check-wasm-sizes.py
 
   secrets:
     name: secret scan
