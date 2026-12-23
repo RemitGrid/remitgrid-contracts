@@ -82,7 +82,7 @@ Checks happen in this order, and the first failing one is returned:
 
 `set_operator`, `pause` and `unpause` need the stored admin's auth and have no errors of their own: pausing a paused contract, or unpausing an unpaused one, succeeds and publishes the event again. A new operator takes over at once, and the old one can no longer `release` or refund early.
 
-`require_auth()` is called on the address whose authority is used before any state changes. Status is written before the token transfer out, so a re-entrant call sees `NotLocked`.
+`require_auth()` is called on the address whose authority is used before any state changes. The Soroban host refuses a call back into a contract that is still running, so a token cannot re-enter the escrow. As a second barrier, status is written before the token transfer out: if such a call did run, it would see `NotLocked`.
 
 ### Errors
 
