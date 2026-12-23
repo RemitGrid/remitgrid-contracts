@@ -1,5 +1,7 @@
 extern crate std;
 
+mod invariants;
+
 use super::*;
 use soroban_sdk::testutils::{Address as _, Events as _, Ledger as _, MockAuth, MockAuthInvoke};
 use soroban_sdk::token::{StellarAssetClient, TokenClient};
