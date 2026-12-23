@@ -1,0 +1,6 @@
+{
+  "_comment": "Byte ceiling per contract wasm, checked by scripts/check-wasm-sizes.py after `stellar contract build`. Each budget is the size CI measured plus about 20%, rounded up to 100 bytes. Raise a budget deliberately, in the pull request that needs the room, and say why in that pull request. Size on 2026-12-22: remitgrid_escrow 8479 bytes.",
+  "budgets": {
+    "remitgrid_escrow": 10200
+  }
+}

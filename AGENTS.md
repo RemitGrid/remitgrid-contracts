@@ -15,6 +15,7 @@ cargo fmt --all --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo test --locked
 stellar contract build --locked
+python3 scripts/check-wasm-sizes.py
 ```
 
 On Windows without the Visual Studio C++ build tools, set `RUSTUP_TOOLCHAIN=1.100.0-x86_64-pc-windows-gnu` first (README, "Quick start").
