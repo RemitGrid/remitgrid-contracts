@@ -10,6 +10,7 @@ All notable changes to this repo are recorded here. The format follows [Keep a C
 
 ### Added
 
+- Invariant tests: where the operator can send money, no release from `expires_at` on, the sender's refund without anyone's help, and re-entrant payouts.
 - `set_operator`, `pause` and `unpause` with the `operator_set`, `paused` and `unpaused` events.
 - `refund` with the `NotExpired` and `Unauthorized` errors and the `refunded` event.
 - `release` with its errors and the `released` event.
