@@ -10,6 +10,7 @@ All notable changes to this repo are recorded here. The format follows [Keep a C
 
 ### Added
 
+- `scripts/deploy-testnet.sh` and the first testnet deployment (`deployments/testnet.json`).
 - A wasm size budget (`size-budgets.json`), checked in CI after the build.
 - Invariant tests: where the operator can send money, no release from `expires_at` on, the sender's refund without anyone's help, and re-entrant payouts.
 - `set_operator`, `pause` and `unpause` with the `operator_set`, `paused` and `unpaused` events.
