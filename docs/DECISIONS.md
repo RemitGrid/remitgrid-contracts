@@ -2,6 +2,15 @@
 
 Architecture and product decisions for this repo, newest first. Add an entry whenever a choice is made that the PRD, SPEC or standards do not already settle. Never edit an old entry; if a decision changes, add a new entry that supersedes it.
 
+## 2026-12-27: the testnet deployment holds a test USDC issued by the admin
+
+- Status: accepted
+- Context: the escrow takes one asset at construction. Scripted runs against testnet need to fund a sender without a person in the loop.
+- Options: Circle's testnet USDC, funded by hand from Circle's faucet; a test `USDC` issued by the deploying identity and wrapped in its Stellar Asset Contract.
+- Decision: the self-issued test `USDC`, as the default of `scripts/deploy-testnet.sh`; `USDC_ASSET` overrides it.
+- Reason: end-to-end scripts can mint what they need, and the test anchor of M2 is our own, so it can accept this asset.
+- Consequences: the asset has no value and no outside faucet; a demo sender gets it from the issuer.
+
 ## 2026-12-17: accept two advisories that only reach test builds
 
 - Status: accepted

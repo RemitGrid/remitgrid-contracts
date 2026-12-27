@@ -4,7 +4,18 @@ A refundable escrow for SEP-31 sends on Stellar. A sender locks USDC for one tra
 
 ## Status
 
-Just started (December 2026). Nothing is deployed yet. Milestone M1 (the escrow contract) is in progress: the spec is in [SPEC.md](SPEC.md) and every function in it is written and tested: `lock`, `release`, `refund`, `get`, the read-only views and the admin's `set_operator`, `pause` and `unpause`. The guarantees in the spec have their own [invariant tests](contracts/escrow/src/test/invariants.rs). A testnet deployment comes next. See the [roadmap](roadmap.md).
+Just started (December 2026). The escrow is deployed to testnet; it is unaudited and nothing here runs on mainnet. Milestone M1 (the escrow contract) is in progress: the spec is in [SPEC.md](SPEC.md) and every function in it is written and tested: `lock`, `release`, `refund`, `get`, the read-only views and the admin's `set_operator`, `pause` and `unpause`. The guarantees in the spec have their own [invariant tests](contracts/escrow/src/test/invariants.rs). See the [roadmap](roadmap.md).
+
+## Deployed
+
+Testnet, 2026-12-27. All ids are in [deployments/testnet.json](deployments/testnet.json).
+
+| What | Id |
+| --- | --- |
+| `escrow` contract | [`CBRSQSOEMUDTVYZXUVPS46OTNLJT4QBI55WNHZWYAR77YESI7C2HQ4FM`](https://lab.stellar.org/r/testnet/contract/CBRSQSOEMUDTVYZXUVPS46OTNLJT4QBI55WNHZWYAR77YESI7C2HQ4FM) |
+| Asset: a test `USDC` with no value | `CCKPICC3VT3GZT5SAVT5Q2WNOSVXW5Y75FFDAOHNOOEXBOWYVA5Z4B72` |
+
+To deploy your own copy, run `scripts/deploy-testnet.sh`.
 
 ## How it works
 
