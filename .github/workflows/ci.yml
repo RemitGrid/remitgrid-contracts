@@ -33,6 +33,12 @@ jobs:
         run: stellar contract build --locked
       - name: Check wasm size budgets
         run: python3 scripts/check-wasm-sizes.py
+      - name: Keep the wasm
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: escrow-wasm
+          path: target/wasm32v1-none/release/remitgrid_escrow.wasm
+          if-no-files-found: error
 
   secrets:
     name: secret scan
