@@ -2,15 +2,15 @@
 
 The state of this repo for whoever works on it next. Rewrite it at the end of a working session; keep it under one screen.
 
-Last updated: 2026-12-27
+Last updated: 2026-12-29
 
 ## Status
 
-M0 is done. M1 is in progress: every function in `SPEC.md` is written and tested (`lock`, `release`, `refund`, `get`, the views, `set_operator`, `pause`, `unpause`), and the spec's guarantees have invariant tests in `contracts/escrow/src/test/invariants.rs`. CI fails if the wasm grows past `size-budgets.json`. The escrow is deployed to testnet (`CBRSQSOEMUDTVYZXUVPS46OTNLJT4QBI55WNHZWYAR77YESI7C2HQ4FM`, `deployments/testnet.json`), from the wasm CI built.
+M0 and M1 are done. `v0.1.0` is released (wasm and `SHA256SUMS`, built by `release.yml`; same SHA-256 as the testnet deployment). Every function in `SPEC.md` is written and tested (`lock`, `release`, `refund`, `get`, the views, `set_operator`, `pause`, `unpause`), and the spec's guarantees have invariant tests in `contracts/escrow/src/test/invariants.rs`. CI fails if the wasm grows past `size-budgets.json`. The escrow is deployed to testnet (`CBRSQSOEMUDTVYZXUVPS46OTNLJT4QBI55WNHZWYAR77YESI7C2HQ4FM`, `deployments/testnet.json`).
 
 ## Next step
 
-Release `v0.1.0`: `release.yml` (wasm and `SHA256SUMS` on a `v*` tag), CHANGELOG 0.1.0, tag and publish.
+M2 starts in `remitgrid-relay`: the SEP-1 `stellar.toml` client with recorded-response tests. Nothing is queued in this repo.
 
 ## Things that will bite you
 
