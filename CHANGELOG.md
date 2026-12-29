@@ -4,6 +4,10 @@ All notable changes to this repo are recorded here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-29
+
+The first release: the complete `escrow` contract of milestone M1, deployed to testnet. Unaudited, testnet only.
+
 ### Changed
 
 - `soroban-sdk` 30.0.0 and Stellar CLI 30.1.0 (were 29.0.1 and 28.1.0).
@@ -11,6 +15,7 @@ All notable changes to this repo are recorded here. The format follows [Keep a C
 ### Added
 
 - `scripts/deploy-testnet.sh` and the first testnet deployment (`deployments/testnet.json`).
+- A release workflow that attaches the wasm and `SHA256SUMS` to a `v*` tag.
 - A wasm size budget (`size-budgets.json`), checked in CI after the build.
 - Invariant tests: where the operator can send money, no release from `expires_at` on, the sender's refund without anyone's help, and re-entrant payouts.
 - `set_operator`, `pause` and `unpause` with the `operator_set`, `paused` and `unpaused` events.
